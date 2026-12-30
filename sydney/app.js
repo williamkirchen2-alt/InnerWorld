@@ -408,12 +408,14 @@
   /* ---------- moving between pages ---------- */
   const scrolls = {}; let here = null, clicked = false, page = null, timer = 0;
   function read() {
-    const h = decodeURIComponent(location.hash.replace(/^#/, "")), m = /^(area|p|day)-(.+)$/.exec(h);
+    let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { /* a mangled link: use it as it is */ }
+    const m = /^(area|p|day)-(.+)$/.exec(h);
     return m ? [m[1], m[2]] : [h && pages[h] && !/^(area|p|day)$/.test(h) ? h : "home", ""];
   }
   const prompt = () => { field.placeholder = wide() ? "Search a place, suburb or idea" : "Search"; };
   function open(first) {
     const [name, arg] = read(), key = name + "-" + arg, same = here === key;
+    if (saidOn !== location.hash && !$("#toast button")) hush(); /* a message stays with its page, unless it offers an undo */
     if (here) scrolls[here] = view.scrollTop;
     let made = pages[name](arg);
     if (!made) { made = pages.home(); S.name = "home"; S.arg = ""; if (!first) toast("That page isn’t here any more."); } else { S.name = name; S.arg = arg; }
@@ -599,14 +601,15 @@
 
   /* ---------- small helpers ---------- */
   function go(hash) { clicked = true; if (location.hash === hash || (hash === "#" && !location.hash)) open(false); else location.hash = hash; }
-  let toastTimer = 0;
+  let toastTimer = 0, saidOn = "";
+  function hush() { $("#toast").classList.remove("on"); }
   function toast(text, label, act) {
     const t = $("#toast"); t.textContent = ""; const s = document.createElement("span"); s.textContent = text; t.appendChild(s);
-    if (label) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = () => { t.classList.remove("on"); act(); }; t.appendChild(b); }
-    t.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), label ? 7000 : 3200);
+    if (label) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = () => { hush(); act(); }; t.appendChild(b); }
+    t.classList.add("on"); saidOn = location.hash; clearTimeout(toastTimer); toastTimer = setTimeout(hush, label ? 7000 : 3200);
   }
   function copy(text, said) {
-    const old = () => { const a = document.createElement("textarea"); a.value = text; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; } a.remove(); toast(ok ? said : "This browser won’t let the page copy. Try the website version."); };
+    const old = () => { const a = document.createElement("textarea"); a.value = text; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; } a.remove(); toast(ok ? said : "This browser won’t let the page copy"); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(said), old); else old();
   }
   function dayText(ps) {
@@ -666,7 +669,7 @@
       navigator.geolocation.getCurrentPosition(g => {
         const at = [g.coords.latitude, g.coords.longitude], d = metres(at, [-33.87, 151.21]);
         if (d > 130000) return no("You’re about " + far(d) + " from Sydney. Type a suburb to start from.");
-        reset(); Q.near = { name: "you", at }; $("#toast").classList.remove("on"); if (S.name === "find") { refresh(); aim(false); } else go("#find"); setSheet("half");
+        reset(); Q.near = { name: "you", at }; hush(); if (S.name === "find") { refresh(); aim(false); } else go("#find"); setSheet("half");
       }, () => no(), { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 });
     }
   };

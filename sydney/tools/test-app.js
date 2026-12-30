@@ -138,6 +138,16 @@ test("it still works when the browser refuses to store anything", { before: () =
   await go("mine"); assert.match(await page.locator("#list").textContent(), /can’t remember your list/); assert.match(await page.locator("#list").textContent(), /Wylie/);
 });
 
+test("on a phone, messages keep clear of the buttons and go when you move on", { phone: { width: 390, height: 650 }, hash: "#p-cabbage-tree-bay" }, async ({ page, arrive }) => {
+  const save = page.locator('.view .btn[data-do="save"]'), said = page.locator("#toast.on");
+  await save.click(); await said.waitFor(); await page.waitForTimeout(450);
+  const [a, b] = [await said.boundingBox(), await page.locator("#panel").boundingBox()]; assert.ok(a.y + a.height <= b.y, "the message is above the panel");
+  await page.locator('.view .btn[data-do="addday"]').click(); await page.locator("#toast button").waitFor(); assert.ok((await said.boundingBox()).height < 60, "a short message stays on one line"); await save.click();
+  await page.locator(".tabs a", { hasText: "Days out" }).click(); await arrive("Days out"); assert.equal(await said.count(), 0, "it doesn’t follow you to the next page");
+});
+
+test("a mangled link opens the front page instead of nothing", { hash: "#p-%E0%A4%A" }, async ({ h1 }) => { assert.equal(await h1(), "Sydney, area by area"); });
+
 /* a stand-in for the private storage claude.ai gives the published copy: the first answer comes from a cache, the real one a little later */
 const CLAUDE = () => {
   const T = 1790000000000, docs = { "wylies-baths": { s: 1, t: T }, "sydney-park": { b: 1, n: "from my phone", t: T + 5 }, "bad id!": { s: 1, t: T }, "may-lane": "rubbish" }, sent = window.sent = [], ears = []; let sure = false;

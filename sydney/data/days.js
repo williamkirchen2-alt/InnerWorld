@@ -174,20 +174,20 @@ SYD.days = [
 SYD.leftOut = [
   ["Fort Denison", "Closed all through 2026, and no reopening date."],
   ["Goat Island / Me-mel", "Closed until July 2027."],
-  ["Figure Eight Pools", "Waves sweep people off the rocks with no warning. The rangers would like you to go somewhere else, and so would I."],
+  ["Figure Eight Pools", "Waves sweep people off the rocks with no warning. The rangers ask people to go somewhere else."],
   ["Mermaids Pool, Tahmoor", "Beautiful, and it has killed people. The sides are sheer and rescue is slow."],
   ["St Michaels Cave, Avalon", "Off limits because of rockfall."],
   ["Washaway Beach and Warriewood Blowhole", "Crumbling cliffs at one, drownings at the other."],
   ["Fairfax Lookouts, North Head", "Shut for works in 2026."],
   ["Lincoln's Rock, Wentworth Falls", "Closed by the council since January 2026."],
-  ["Pulpit Rock, Blackheath", "Shut from June 2026. I couldn't confirm it has reopened."],
+  ["Pulpit Rock, Blackheath", "Shut from June 2026. It isn't clear whether it has reopened."],
   ["Minnehaha Falls, Katoomba", "Reports conflict about whether the track is open."],
   ["Upper Gledhill Falls", "National Parks says there's no safe parking or access."],
   ["Mount York and Hartley", "Victoria Pass on the highway is closed until mid-2027, so the drive is a long detour."],
-  ["The Queenscliff to Freshwater tunnel", "I couldn't confirm it's open or safe."],
+  ["The Queenscliff to Freshwater tunnel", "It isn't clear that it's open, or safe."],
   ["Sydney Jewish Museum", "Closed for rebuilding until about early 2027."],
   ["Wildflower Brewing, The Bearded Tit and Shady Pines Saloon", "All three have closed, though plenty of lists still have them."],
-  ["Tank Stream tours", "They run by ballot and I found no dates."],
+  ["Tank Stream tours", "They run by ballot, and no dates were listed."],
   ["Drains, tunnels and empty buildings", "If you'd have to trespass, it isn't here."]
 ];
 

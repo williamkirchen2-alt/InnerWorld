@@ -198,12 +198,12 @@
           ${p.own ? "" : html`<div><dt>Open</dt><dd>${hoursText(p)}</dd></div>`}
           ${p.cost ? html`<div><dt>Cost</dt><dd>${p.cost}</dd></div>` : ""}
           ${p.mins ? html`<div><dt>Allow</dt><dd>${spend(p.mins)}</dd></div>` : ""}
-          <div><dt>Getting there</dt><dd>${p.get || ""}${walk.length ? html`<ul class="walks">${walk.slice(0, 3).map(w => html`<li>${icon(w[0])}<span>${stopName(w)}, ${far(w[2])}${w[2] < 6000 ? html` (${p.own ? "about " : ""}${minutes(w[2])} min walk)` : ""}</span></li>`)}</ul>` : ""}</dd></div>
+          <div><dt>Getting there</dt><dd>${p.get || ""}${walk.length ? html`<ul class="walks">${walk.slice(0, 3).map(w => html`<li>${icon(w[0])}<span>${stopName(w)}, ${far(w[2])}${w[2] < 6000 ? html` (${p.own ? "about " : ""}${minutes(w[2])}\u00a0min\u00a0walk)` : ""}</span></li>`)}</ul>` : ""}</dd></div>
           ${goodTo.length ? html`<div><dt>Good to know</dt><dd>${cap(goodTo.join(", "))}</dd></div>` : ""}
           ${handy ? html`<div><dt>Close by</dt><dd>${cap([handy[0] ? "toilets about " + far(handy[0]) + " away" : "", handy[1] ? "drinking water about " + far(handy[1]) : ""].filter(Boolean).join(", "))}</dd></div>` : ""}
         </dl>
         <p class="links">${p.link ? html`<a class="plain" href="${p.link}" target="_blank" rel="noopener">Official page${icon("out")}</a>` : ""}${p.own ? "" : html`<a class="plain" href="${photos(p)}" target="_blank" rel="noopener">Photos on Google Maps${icon("out")}</a>`}<a class="plain" href="${amap(p)}" target="_blank" rel="noopener">Apple Maps${icon("out")}</a></p>
-        ${p.own ? "" : html`<p class="small" style="margin-top:8px">${p.checked ? "Details looked up in " + SYD.checked + ". Hours and prices change, so check before a long trip." : "The spot was checked on the map in " + SYD.checked + ", but I couldn’t confirm every detail. Look it up before a long trip."}</p>`}
+        ${p.own ? "" : html`<p class="small" style="margin-top:8px">${p.checked ? "Details looked up in " + SYD.checked + ". Hours and prices change, so check before a long trip." : "The spot was checked on the map in " + SYD.checked + ", but not every detail could be confirmed. Look it up before a long trip."}</p>`}
         <label class="field" for="note">Your notes</label>
         <textarea id="note" data-id="${id}" placeholder="Who told you about it, what to order, where to park">${store.note(id)}</textarea>
         ${p.own ? html`<p><button type="button" class="plain" data-do="dropown" data-id="${id}">${icon("bin")}Remove this place</button></p>` : ""}
@@ -288,7 +288,7 @@
           const gaps = list.reduce((s, p, i) => s + (i ? metres(list[i - 1].at, p.at) * 1.3 : 0), 0), time = list.reduce((s, p) => s + (p.mins || 30), 0);
           $("#list").innerHTML = put(!list.length ? html`<div class="empty"><p>Nothing here yet. Open any place and choose “Add to day”, or start from a <a href="#days">ready-made one</a>.</p></div>` : html`
             <p class="lead">${count(list.length, "stop")}. About ${time < 240 ? spend(time) : (Math.round(time / 30) / 2 + " hours").replace(".5", "½")} at the stops${list.length > 1 ? html`, and roughly ${far(gaps)} between them` : ""}.</p>
-            <div class="btns"><a class="btn main" href="${route(list)}" target="_blank" rel="noopener">${icon("go")}Route</a>${list.length > 2 ? html`<button type="button" class="btn" data-do="bestorder">Shortest order</button>` : ""}<button type="button" class="btn" data-do="copyday" data-ids="${list.map(p => p.id).join(" ")}">${icon("copy")}Copy</button>${published ? "" : html`<button type="button" class="btn" data-do="linkday">${icon("share")}Link</button>`}</div>
+            <div class="btns"><a class="btn main" href="${route(list)}" target="_blank" rel="noopener">${icon("go")}Route</a>${list.length > 2 ? html`<button type="button" class="btn" data-do="bestorder">Shortest order</button>` : ""}<button type="button" class="btn" data-do="copyday" data-ids="${list.map(p => p.id).join(" ")}">${icon("copy")}Copy</button>${published || location.protocol === "file:" ? "" : html`<button type="button" class="btn" data-do="linkday">${icon("share")}Link</button>`}</div>
             <ol class="stops">${list.map((p, i) => stop(p, i, list, null, true))}</ol>
             <button type="button" class="plain" data-do="clearday">Clear this day</button>`);
         }
@@ -299,7 +299,7 @@
       return {
         title: "My list", sheet: "full", from: { type: "mine" }, html: html`<h1 tabindex="-1">My list</h1><div id="list"></div>
         <h2>Keep a copy</h2>
-        <p class="small">${published ? "Your list is kept privately in your own Claude account, and nobody else who opens this page can see it." : "Your list is kept in this browser and isn’t sent anywhere. If you clear your browsing data it goes too, so keep a copy."}</p>
+        <p class="small" id="kept"></p>
         <div class="btns"><button type="button" class="btn" data-do="copylist">${icon("copy")}Copy my list</button><button type="button" class="btn" data-do="paste">Paste a list</button></div>
         <form id="pasteform" hidden><label class="field" for="pasted">Paste the copied list here</label><textarea id="pasted" spellcheck="false"></textarea><div class="btns"><button class="btn main">Add it to mine</button></div></form>`,
         fill() {
@@ -307,8 +307,13 @@
           const saved = sort(store.ids("s")).filter(p => !store.been(p.id)), been = sort(store.ids("b")), noted = sort(store.ids("n")).filter(p => !store.saved(p.id) && !store.been(p.id));
           const started = areas.filter(a => done(a)), show = p => ({ why: store.note(p.id) || (p.own ? false : undefined) });
           S.list = saved.map((p, i) => ({ p, n: i + 1 }));
+          $("#kept").textContent = {
+            account: "Your list is kept privately in your own Claude account. Nobody else who opens this page can see it.",
+            browser: "Your list is kept in this browser and isn’t sent anywhere. If you clear your browsing data it goes too, so keep a copy.",
+            waiting: "Looking for the list you saved before.", nowhere: "Copy your list before you close this window."
+          }[store.where()];
           $("#list").innerHTML = put(html`
-            ${store.lasts() ? "" : html`<p class="box care">${icon("warn")}<span>This window can’t remember your list once you close it. Use “Copy my list” below to keep it.</span></p>`}
+            ${store.where() !== "nowhere" ? "" : html`<p class="box care">${icon("warn")}<span>This window can’t remember your list once you close it. Use “Copy my list” below to keep it.</span></p>`}
             ${saved.length || been.length || noted.length ? "" : html`<div class="empty"><p>Nothing saved yet. Tap ${icon("save")} on a place to keep it here, and “Been here” once you’ve gone. Each area fills in yellow on the big map as you go.</p></div>`}
             ${saved.length ? html`<h2>Want to go</h2><ol class="rows">${saved.map((p, i) => row(p, i + 1, show(p)))}</ol>` : ""}
             ${been.length ? html`<h2>Been</h2><p class="small">${been.filter(p => !p.own).length} of ${all.length} places so far.</p><ul class="out">${started.map(a => html`<li class="area"><span class="no">${a.no}</span><b><a href="#area-${a.id}" style="color:inherit;text-decoration:none">${a.name}</a></b><span class="count meter"><i style="--p:${Math.round(done(a) / a.places.length * 100)}%"></i>${done(a)}/${a.places.length}</span></li>`)}</ul><ul class="rows">${been.map(p => row(p, 0, show(p)))}</ul>` : ""}
@@ -332,7 +337,7 @@
       const sure = all.filter(p => p.checked).length;
       return {
         title: "About", sheet: "full", key: true, html: html`
-        <div class="prose"><h1 tabindex="-1">About this guide</h1>
+        <div class="prose"><h1 tabindex="-1">About this guide</h1>${published ? new Safe("<claude-share></claude-share>") : ""}
         <p class="lead">The Back Way covers Sydney’s smaller, older, quieter and odder places. It’s laid out like the street directory that used to live in every glovebox: by area, with a number for each place.</p>
         <p>These places are on the Country of the Gadigal, Cammeraygal, Wangal, Bidjigal and other clans of the Sydney coast, and of the Dharug, Dharawal, Gundungurra and Darkinjung peoples. Many of the stories, engravings and gathering places here are theirs, and far older than anything else in this guide.</p>
         <h2>Before you go</h2>
@@ -344,7 +349,7 @@
           <li>Phones drop out in the bush. Tell someone where you’re going. In an emergency call 000.</li>
         </ul>
         <h2>How it was checked</h2>
-        <p>Every place was matched to open map data. For ${sure} of the ${all.length}, hours, prices and access were also looked up in ${SYD.checked}. The other ${all.length - sure} are mostly parks, streets and beaches where I couldn’t confirm every detail, and their pages say so. Walking times are measured along real streets and paths.</p>
+        <p>Every place was matched to open map data. For ${sure} of the ${all.length}, hours, prices and access were also looked up in ${SYD.checked}. The other ${all.length - sure} are mostly parks, streets and beaches where not every detail could be confirmed, and their pages say so. Walking times are measured along real streets and paths.</p>
         <h2>Left out on purpose</h2>
         <p>Other lists still send people to these.</p></div>
         <dl class="out">${SYD.leftOut.map(x => html`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`)}</dl>
@@ -464,13 +469,14 @@
   const NEAR = 11.75;                                        /* closer than this, every place can be tapped */
   const whole = () => SYD.map ? L.latLngBounds(SYD.map.spots.map(s => [s[1], s[0]])).pad(0.06) : L.latLngBounds([[-34.21, 150.4], [-33.52, 151.36]]);
   function pads(extra) { const b = cover(), e = extra || 34; return { paddingTopLeft: [e, e], paddingBottomRight: [wide() ? e : e, b + e] }; }
+  const EDGE = [[-35.33, 148.97], [-32.27, 152.73]];         /* where the coast and bush around the detailed map stop */
+  const fence = () => M.map.setMinZoom(Math.max(8, M.map.getBoundsZoom(EDGE, true)));
   function startMap() {
     if (!window.L) { loading("The map couldn’t start. The lists still work."); return; }
-    const B = maps.box;                                     /* the detailed map; there is only coast and bush past it */
     M.map = L.map("map", {
-      zoomControl: false, attributionControl: false, zoomSnap: 0.5, zoomDelta: 1, wheelPxPerZoomLevel: 110, minZoom: 8, maxZoom: 17, zoomAnimation: !calm, fadeAnimation: false, markerZoomAnimation: !calm, inertia: !calm,
-      maxBounds: [[B[1] - 0.6, B[0] - 0.7], [B[3] + 0.6, B[2] + 0.8]], maxBoundsViscosity: 0.6
+      zoomControl: false, attributionControl: false, zoomSnap: 0.5, zoomDelta: 1, wheelPxPerZoomLevel: 110, minZoom: 8, maxZoom: 17, maxBounds: EDGE, maxBoundsViscosity: 0.9, zoomAnimation: !calm, fadeAnimation: false, markerZoomAnimation: !calm, inertia: !calm
     });
+    fence(); M.map.on("resize", fence);
     M.map.createPane("letters").classList.add("leaflet-letters-pane");
     aim(true);
     M.map.on("moveend zoomend", draw);
@@ -527,14 +533,14 @@
     const z = map.getZoom(), want = {}, keep = [], dots = [], names = [], close = z >= NEAR, box = map.getBounds().pad(0.3), numbered = {};
     S.list.forEach(x => { numbered[x.p.id] = 1; want["p:" + x.p.id] = [x.p, x.n]; });
     if (S.focus && !numbered[S.focus]) { const p = get(S.focus); if (p) want["p:" + p.id] = [p, ""]; }
-    all.concat(store.own().map(own)).forEach(p => { if (want["p:" + p.id]) return; if (!close) dots.push(p.at); else if (box.contains(p.at)) want["p:" + p.id] = [p, null]; });
+    if (S.name !== "add") all.concat(store.own().map(own)).forEach(p => { if (want["p:" + p.id]) return; if (!close) dots.push(p.at); else if (box.contains(p.at)) want["p:" + p.id] = [p, null]; });
     const tint = [];
     if (S.key && !close) {
       areas.forEach(a => { const f = done(a) / a.places.length; if (f) tint.push([a.i, "rgba(255,209,0," + (0.22 + f * 0.6).toFixed(2) + ")"]); });
       if (hovered >= 0) tint.push([hovered, maps.dark() ? "rgba(255,255,255,.16)" : "rgba(20,22,26,.12)"]);
       tabs(want, keep);
     }
-    if (Q.near && S.name === "find") want.me = ["me"];
+    if (Q.near && Q.near.name === "you" && S.name === "find") want.me = ["me"];
     Object.keys(M.marks).forEach(k => { if (!want[k]) { M.marks[k].m.remove(); delete M.marks[k]; } });
     Object.keys(want).forEach(k => {
       const w = want[k];
@@ -719,11 +725,15 @@
   /* ---------- start ---------- */
   function start(saved) {
     if (saved && saved.hash && !location.hash) try { history.replaceState(null, "", saved.hash); } catch (e) { /* start at the front page instead */ }
-    prompt(); open(true); startMap(); store.connect();
+    prompt(); open(true);
+    if (saved && saved.typed) { saved.typed.forEach(x => { const el = document.getElementById(x[0]); if (el) el.value = x[1]; }); Q.q = field.value; $("#clear").hidden = !field.value; if (S.name === "find") page.fill(); }
+    if (published) { const b = $('[data-do="locate"]'); b.title = "Find places near a suburb"; b.setAttribute("aria-label", b.title); } /* claude.ai doesn't let pages ask where you are */
+    startMap(); store.connect();
     if (!published && window.isSecureContext && "serviceWorker" in navigator && window.top === window.self && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => { });
   }
   const hot = window.claude && window.claude.hot;
-  if (hot && hot.snapshot) hot.snapshot(() => ({ hash: location.hash }));
+  /* when a new version is published while the page is open, come back to the same place with anything half typed */
+  if (hot && hot.snapshot) hot.snapshot(() => ({ hash: location.hash, typed: ["q", "newname", "newnote", "pasted"].map(id => [id, (document.getElementById(id) || {}).value || ""]).filter(x => x[1]) }));
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
   SYD.app = { S, Q, A, M, get, all, by, areas, results, goodNow, shortest, setSheet, go, draw };
 })();

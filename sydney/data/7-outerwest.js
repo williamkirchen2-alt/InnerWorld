@@ -57,7 +57,7 @@ SYD.areas.push({
 
     { id: "old-great-north-road", name: "The Old Great North Road", suburb: "Wisemans Ferry", kind: "history", at: [-33.37343, 150.98476],
       why: "Convicts in chains cut this road through the cliffs between 1826 and 1836. The stone walls and culverts are still standing, there's hardly anyone on it, and it's world heritage listed.",
-      tip: "The famous Devines Hill climb was closed for repairs in 2026 and I couldn't confirm it has reopened. The Finchs Line and Shepherds Gully entries were open.",
+      tip: "The famous Devines Hill climb was closed for repairs in 2026, and it isn't clear whether it has reopened. The Finchs Line and Shepherds Gully entries were open.",
       best: "Cool weather", cost: "Free", mins: 180, hours: "day",
       warn: "Look up park alerts before you drive out.",
       get: "Cross on the free car ferry at Wisemans Ferry and turn left",
@@ -72,7 +72,7 @@ SYD.areas.push({
 
     { id: "st-albans", name: "St Albans and the Macdonald Valley", suburb: "St Albans", kind: "history", at: [-33.29264, 150.97155],
       why: "After the ferry, a quiet road follows a sandy river through a valley of old farms to a tiny village and the Settlers Arms, a sandstone inn from 1836. Ninety minutes from the city and it feels like 1890.",
-      tip: "The inn has been up for sale and I couldn't confirm it's trading. Ring first, and take food just in case.",
+      tip: "The inn has been up for sale and may not be trading. Ring first, and take food just in case.",
       best: "A weekday in autumn", cost: "Free to look around", mins: 120, hours: null,
       get: "20 km up Settlers Road or St Albans Road from Wisemans Ferry",
       tags: "free" },

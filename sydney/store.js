@@ -5,7 +5,7 @@
   "use strict";
   var SYD = window.SYD = window.SYD || { areas: [] };
   var KEY = "the-back-way", items = {}, plan = { stops: [], t: 0 }, subs = [];
-  var local = false, remote = null, synced = false, busy = {}, again = {};
+  var local = false, remote = null, synced = false, waiting = false, busy = {}, again = {};
 
   /* only keep what we understand: lists can come from a paste or an older version */
   function text(v, max) { return typeof v === "string" ? v.slice(0, max) : ""; }
@@ -51,29 +51,31 @@
     });
     if (changed) { keep(); tell(null); }
     if (sure && !synced) {
-      synced = true; tell(null);
+      synced = true; waiting = false; tell(null);
       Object.keys(items).forEach(function (id) { if (items[id].t > (seen[id] || 0)) push(id); });
       if (plan.t > (seen._plan || 0)) push("_plan");
     }
   }
   function connect() {
     if (!window.claude || typeof window.claude.use !== "function") return;
+    var without = function () { remote = null; synced = waiting = false; tell(null); };
+    waiting = true; setTimeout(function () { if (waiting) { waiting = false; tell(null); } }, 12000);
     Promise.all([window.claude.use("db"), window.claude.use("user")]).then(function (r) {
-      if (!r[0] || !r[1]) return null;
+      if (!r[0] || !r[1]) return without();
       return r[1].id().then(function (me) {
-        if (!me) return;
+        if (!me) return without();
         remote = r[0].collection("data/users/" + me);
-        remote.onSnapshot(function (s) { merge(s.docs, !s.metadata.fromCache); }, function () { remote = null; synced = false; tell(null); });
+        remote.onSnapshot(function (s) { merge(s.docs, !s.metadata.fromCache); }, without);
       });
-    }).catch(function () { remote = null; });
+    }).catch(without);
   }
 
   function has(k) { return function (id) { return !!(items[id] && items[id][k]); }; }
   SYD.store = {
     connect: connect,
     on: function (f) { subs.push(f); },
-    /* will the list still be here tomorrow? */
-    lasts: function () { return local || synced; },
+    /* where the list is being kept: "account", "browser", "waiting" to hear, or "nowhere" */
+    where: function () { return synced ? "account" : local ? "browser" : waiting ? "waiting" : "nowhere"; },
     saved: has("s"), been: has("b"),
     note: function (id) { return (items[id] && items[id].n) || ""; },
     toggle: function (id, k) { var p = {}; p[k] = has(k)(id) ? 0 : 1; put(id, p); return !!p[k]; },

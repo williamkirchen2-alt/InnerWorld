@@ -138,6 +138,37 @@ test("it still works when the browser refuses to store anything", { before: () =
   await go("mine"); assert.match(await page.locator("#list").textContent(), /can’t remember your list/); assert.match(await page.locator("#list").textContent(), /Wylie/);
 });
 
+/* a stand-in for the private storage claude.ai gives the published copy: the first answer comes from a cache, the real one a little later */
+const CLAUDE = () => {
+  const T = 1790000000000, docs = { "wylies-baths": { s: 1, t: T }, "sydney-park": { b: 1, n: "from my phone", t: T + 5 }, "bad id!": { s: 1, t: T }, "may-lane": "rubbish" }, sent = window.sent = [], ears = []; let sure = false;
+  const snap = () => ({ docs: Object.keys(sure ? docs : {}).map(id => ({ id, data: () => docs[id] })), metadata: { fromCache: !sure } }), tell = () => ears.forEach(f => f(snap()));
+  const db = { collection: path => ({ doc: id => ({ set: async v => { sent.push([path, id, v, sure]); docs[id] = JSON.parse(JSON.stringify(v)); tell(); } }), onSnapshot: next => { ears.push(next); next(snap()); setTimeout(() => { sure = true; tell(); }, 900); return () => { }; } }) };
+  window.fromPhone = (id, v) => { docs[id] = v; tell(); };
+  window.claude = { use: async n => n === "db" ? db : n === "user" ? { id: async () => "me42" } : null };
+};
+test("published on claude.ai: the list lives in the person’s own private storage", { hash: "#mine", before: CLAUDE }, async ({ page, go }) => {
+  await page.evaluate(() => SYD.store.toggle("giles-baths", "s")); /* saved before the stored list has arrived */
+  assert.deepEqual(await page.evaluate(() => window.sent), [], "nothing is written until the stored list has been read");
+  await page.waitForFunction(() => SYD.store.where() === "account");
+  assert.match(await page.locator("#kept").textContent(), /own Claude account/);
+  assert.deepEqual(await page.evaluate(() => [SYD.store.saved("wylies-baths"), SYD.store.been("sydney-park"), SYD.store.note("sydney-park"), SYD.store.saved("giles-baths")]), [true, true, "from my phone", true]);
+  await page.waitForFunction(() => window.sent.length === 1);
+  await page.evaluate(() => { SYD.store.toggle("big-dig", "b"); SYD.store.setPlan(["big-dig"]); }); await page.waitForFunction(() => window.sent.length === 3);
+  const sent = await page.evaluate(() => window.sent.map(x => x.slice(0, 2).concat(x[3]))); assert.deepEqual(sent, [["data/users/me42", "giles-baths", true], ["data/users/me42", "big-dig", true], ["data/users/me42", "_plan", true]]);
+  await page.evaluate(() => window.fromPhone("may-lane", { s: 1, t: Date.now() + 50 })); await page.locator("#list", { hasText: "May Lane" }).waitFor();
+  assert.equal(await page.evaluate(() => window.sent.length), 3, "what arrives is not sent back");
+});
+
+test("published on claude.ai: an update keeps the page and what was half typed", { before: () => { window.claude = { use: async () => null, hot: { snapshot: f => { window.keep = f; }, ready: f => f({ hash: "#add", typed: [["newname", "Nan’s bench"], ["newnote", "Bring tea"]] }) } }; } }, async ({ page, h1 }) => {
+  assert.equal(await h1(), "Add your own place"); assert.equal(await page.locator("#newname").inputValue(), "Nan’s bench");
+  await page.locator("#newnote").fill("Bring tea and cake");
+  assert.deepEqual(await page.evaluate(() => window.keep()), { hash: "#add", typed: [["newname", "Nan’s bench"], ["newnote", "Bring tea and cake"]] });
+});
+
+test("published on claude.ai without storage: it says so", { hash: "#mine", before: () => { Storage.prototype.setItem = () => { throw new Error("no"); }; window.claude = { use: async () => null }; } }, async ({ page }) => {
+  await page.locator("#list", { hasText: "can’t remember your list" }).waitFor();
+});
+
 /* ---------- days out ---------- */
 test("building a day: add, reorder, sort, remove, undo, clear", async ({ page, go }) => {
   const plan = () => page.evaluate(() => SYD.store.plan());

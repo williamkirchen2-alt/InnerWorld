@@ -158,14 +158,17 @@
     ctx.fillStyle = C.land; ctx.fillRect(0, 0, t.w, t.h);
     if (!m) return;
     ctx.lineJoin = "round"; ctx.lineCap = "round";
-    function area(L, colour) { ctx.fillStyle = colour; fillShapes(ctx, L, L.find(x0, y0, x1, y1, tiny), t); }
+    function area(L, colour, grow) {
+      var ids = L.find(x0, y0, x1, y1, tiny); ctx.fillStyle = colour; fillShapes(ctx, L, ids, t);
+      if (grow && ids.length) { ctx.strokeStyle = colour; ctx.lineWidth = grow; ctx.stroke(); }
+    }
     function lines(L, want, colour, width, dash) {
       var ids = L.find(x0 - pad, y0 - pad, x1 + pad, y1 + pad); if (want) ids = ids.filter(function (f) { return want(L.k[f]); });
       if (!ids.length) return;
       traceLines(ctx, L, ids, t); ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
     }
-    if (z < 13 && (x0 < 0 || y0 < 0 || x1 > EDGEX || y1 > EDGEY)) { /* past the edge of the detailed map: just coast, bush and highways */
-      area(m.aroundBush, C.bush); area(m.aroundWater, C.water); lines(m.aroundRoad, null, C.thin[1], z < 11 ? 1.2 : 2);
+    if (z < 13 && (x0 < 0 || y0 < 0 || x1 > EDGEX || y1 > EDGEY)) { /* past the edge of the detailed map: just coast, bush and highways, grown a touch so no seam shows */
+      area(m.aroundBush, C.bush, 1.5); area(m.aroundWater, C.water, 1.5); lines(m.aroundRoad, null, C.thin[1], z < 11 ? 1.2 : 2);
     }
     area(m.bush, C.bush); area(m.park, C.park);
     if (z < 14.6 && !opt.plain) {
